@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Desync</string>
+    <string name="vpn_notification_channel_name">Desync Service</string>
+    <string name="vpn_notification_channel_desc">Thông báo trạng thái dịch vụ VPN điều khiển gói tin, độ trễ và Anti-999+</string>
+    <string name="vpn_notification_title">Desync đang chạy</string>
+    <string name="vpn_notification_stop">Dừng</string>
+    <string name="vpn_notification_burst">Xả đợt</string>
+    <string name="tab_dashboard">Điều khiển</string>
+    <string name="tab_buttons">Nút</string>
+    <string name="tab_desync">Desync</string>
+    <string name="tab_apps">Cài đặt</string>
+    <string name="cd_vpn_toggle">Bật hoặc tắt VPN</string>
+    <string name="cd_desync_burst">Kích hoạt xung Desync tức thời</string>
+    <string name="cd_back">Quay lại</string>
+    <string name="cd_delete_profile">Xóa cấu hình</string>
+    <string name="cd_save_profile">Lưu cấu hình</string>
+    <string name="cd_search_apps">Tìm kiếm ứng dụng</string>
+    <string name="cd_clear_search">Xóa từ khóa</string>
+    <string name="cd_clear_logs">Xóa nhật ký</string>
+    <string name="cd_toggle_anti999">Bật hoặc tắt Anti-999+</string>
+</resources>

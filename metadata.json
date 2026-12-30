@@ -1,0 +1,6 @@
+{
+  "name": "Desync",
+  "description": "Ứng dụng VPN kiểm soát băng thông, độ trễ và desync gói tin nâng cao với Anti-999+ và các chế độ Freeze, Ghost, Tele V3 độc lập.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

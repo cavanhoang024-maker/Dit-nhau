@@ -1,0 +1,459 @@
+MASTER TASK: PORT 3 MODE NINJALAG INTO DESYNCVPN 11.0 — V3 EDITION
+
+1. MỤC TIÊU DỰ ÁN
+
+Tôi cung cấp hai tài liệu:
+
+SOURCE PROJECT:
+DesyncVPN 11.0 — Android Studio source code.
+
+REFERENCE APK:
+NinjaLag Crack.apk.
+
+Nhiệm vụ là phân tích APK NinjaLag, xác định cấu hình, biến trạng thái, phương thức xử lý, logic runtime, điều kiện kích hoạt và các thành phần giao diện của ba chế độ:
+
+1. FREEZE
+2. GHOST
+3. TELEPORT
+
+Sau đó tích hợp ba chế độ thành ba phiên bản cấu hình độc lập trong DesyncVPN 11.0:
+
+- FREEZE V3
+- GHOST V3
+- TELE V3
+
+Đây là nhiệm vụ PORT VÀ TÍCH HỢP CHỨC NĂNG, không phải nhiệm vụ thiết kế ba nút giao diện đơn thuần.
+
+Không được chỉ đổi tên các chế độ hiện có.
+
+Không được ánh xạ GHOST thành LAG_SWITCH.
+
+Không được lấy TELE TX FIFO hiện tại rồi tuyên bố đó là TELEPORT V3.
+
+Không được tự ý xóa hoặc thay thế các tính năng hiện tại của DesyncVPN.
+
+2. PHÂN TÍCH NINJALAG APK TRƯỚC KHI CODE
+
+Phải thực hiện phân tích tĩnh DEX, tài nguyên Android, manifest và cấu trúc ứng dụng.
+
+Đối với từng chế độ, cần xác định:
+
+- Các biến Boolean bật/tắt.
+- Các biến trạng thái runtime.
+- Các biến bộ đệm.
+- Các biến thời gian.
+- Các biến cấu hình.
+- Các event/action.
+- Các phương thức xử lý chính.
+- Các phương thức phụ trợ.
+- Điều kiện kích hoạt.
+- Điều kiện dừng.
+- Luồng dữ liệu đầu vào và đầu ra.
+- Các mối quan hệ gọi hàm.
+- Các giá trị mặc định và hằng số tìm thấy.
+- Những thành phần phụ thuộc vào VPN Service hoặc Floating UI.
+
+Không suy luận thuật toán chỉ dựa trên tên hàm.
+
+Phải kiểm tra thân phương thức trong DEX/smali, nơi gọi phương thức và các biến được đọc/ghi.
+
+Nếu APK bị obfuscate, cần theo dấu các phương thức liên quan và xây dựng call graph.
+
+Không tự bịa ra giá trị cấu hình khi không tìm thấy trong APK. Ghi rõ phần nào đã xác minh, phần nào chưa thể phục hồi.
+
+3. FREEZE V3 — PROFILE ĐỘC LẬP
+
+Các symbol tham chiếu cần kiểm tra:
+
+- ACTION_FREEZE
+- onFreeze
+- _freezeBuf
+- _flushFreezeBuffer()
+- unfreeze
+
+Nhiệm vụ:
+
+A. Phân tích cơ chế Freeze nguyên bản.
+
+B. Xác định cấu trúc buffer và cách quản lý vòng đời.
+
+C. Xác định điều kiện chuyển đổi giữa trạng thái Freeze và Unfreeze.
+
+D. Xác định cơ chế giữ, xả và giải phóng dữ liệu.
+
+E. Xác định cấu hình thời gian, điều kiện dừng và giới hạn tài nguyên.
+
+F. Tạo profile mới:
+
+profileId = freeze_v3
+
+buttonId = btn_freeze_v3
+
+displayName = Freeze V3
+
+Tạo FreezeV3Config riêng, không dùng chung toàn bộ cấu hình với Freeze cũ.
+
+Phải bảo toàn các thiết lập cũ của DesyncVPN.
+
+4. GHOST V3 — PROFILE ƯU TIÊN CAO NHẤT
+
+Các symbol tham chiếu:
+
+- onGhost
+- stateGhost
+- ACTION_GHOST
+- shouldGhostDropPacket()
+- sendGhostPacket()
+- lastGhostDropTime
+
+Đây là chế độ quan trọng nhất của nhiệm vụ.
+
+Không được biến Ghost thành một bộ lọc packet ngẫu nhiên đơn giản rồi coi như đã chuyển xong.
+
+Phải phân tích kỹ:
+
+A. GHOST CONTROLLER
+
+- Trạng thái on/off.
+- stateGhost.
+- Event ACTION_GHOST.
+- Điều kiện kích hoạt.
+- Trạng thái bắt đầu và dừng.
+- Cách đồng bộ giữa giao diện và VPN runtime.
+
+B. GHOST DECISION ENGINE
+
+- Phân tích toàn bộ shouldGhostDropPacket().
+- Xác định các tham số đầu vào.
+- Xác định điều kiện ra quyết định.
+- Xác định cách lựa chọn packet.
+- Xác định điều kiện loại trừ.
+- Xác định cách lưu trạng thái thời gian.
+
+C. GHOST NETWORK PROCESSOR
+
+- Phân tích sendGhostPacket().
+- Xác định chức năng thật của phương thức.
+- Theo dấu các phương thức được gọi bên trong.
+- Xác định dữ liệu đầu vào, đầu ra và các trạng thái liên quan.
+- Phân biệt packet forwarding, packet filtering và packet generation.
+- Không thay thế một chức năng chưa được hiểu bằng một hàm DROP ngẫu nhiên khác.
+
+D. GHOST TIMING ENGINE
+
+Phân tích lastGhostDropTime và mọi biến thời gian liên quan.
+
+Xác định cách cập nhật thời gian, trạng thái và điều kiện kích hoạt lại.
+
+E. TẠO PROFILE MỚI
+
+profileId = ghost_v3
+
+buttonId = btn_ghost_v3
+
+displayName = Ghost V3
+
+Tạo GhostV3Config riêng.
+
+Tạo các module:
+
+- GhostV3Controller
+- GhostV3State
+- GhostV3DecisionEngine
+- GhostV3NetworkProcessor
+- GhostV3TimingManager
+- GhostV3Logger
+- GhostV3Telemetry
+
+Không ánh xạ Ghost V3 về LAG_SWITCH.
+
+Không gộp Ghost với Freeze hoặc Tele.
+
+Nếu một thành phần phụ thuộc vào giao thức riêng của máy chủ bên thứ ba, phải ghi rõ yêu cầu giao thức và giới hạn tương thích, không tự tạo dữ liệu giả để thay thế.
+
+5. TELE V3 — PROFILE ĐỘC LẬP
+
+Các symbol tham chiếu:
+
+- onTeleSpeed
+- teleMode
+- teleActiveMode
+- _teleBuf
+- _doTele()
+- _disableTele()
+- _startTeleInfinity()
+- broadcastPos()
+- hasTeleDest
+- ACT_TELE_SETPOS
+
+Phải phân tích:
+
+A. Tele controller.
+
+B. Các trạng thái Tele.
+
+C. Cách tạo, duy trì và kết thúc Tele buffer.
+
+D. Cách hoạt động của Tele mode và Tele active mode.
+
+E. Điều kiện Tele Infinity.
+
+F. Cách quản lý Tele destination.
+
+G. Cơ chế thay đổi trạng thái vị trí trong môi trường thử nghiệm do người phát triển sở hữu.
+
+H. Cơ chế dừng an toàn và khôi phục trạng thái.
+
+Tạo profile:
+
+profileId = tele_v3
+
+buttonId = btn_tele_v3
+
+displayName = Tele V3
+
+Tạo TeleV3Config riêng.
+
+Không thay thế Tele V3 bằng chức năng giữ TX FIFO cũ.
+
+Không làm mất chế độ Tele cũ.
+
+6. CẤU TRÚC CONFIGURATION V3
+
+Tạo một hệ thống cấu hình độc lập cho cả ba chế độ.
+
+Mỗi profile phải có:
+
+- profileId.
+- displayName.
+- enabled.
+- runtimeState.
+- mode-specific parameters.
+- createdAt.
+- updatedAt.
+- configurationVersion.
+- validation rules.
+
+Tạo ba model riêng:
+
+FreezeV3Config
+
+GhostV3Config
+
+TeleV3Config
+
+Không sử dụng một DesyncConfig duy nhất với nhiều trường không liên quan cho cả ba chế độ.
+
+Các thông số cần được trích xuất từ APK trước khi quyết định giá trị mặc định.
+
+Giữ nguyên các giới hạn và kiểu dữ liệu tương ứng khi có đủ bằng chứng.
+
+Nếu không có bằng chứng về một tham số, phân biệt rõ tham số mới do DesyncVPN thiết kế và tham số được khôi phục từ NinjaLag.
+
+7. TÍCH HỢP VỚI DESYNCVPN 11.0
+
+Đọc và tích hợp vào đúng các file hiện có:
+
+app/src/main/java/com/example/model/Models.kt
+
+app/src/main/java/com/example/data/PreferencesRepository.kt
+
+app/src/main/java/com/example/ui/MainViewModel.kt
+
+app/src/main/java/com/example/ui/components/ButtonEditorSheet.kt
+
+app/src/main/java/com/example/ui/screens/DashboardScreen.kt
+
+app/src/main/java/com/example/vpn/FloatingEditorView.kt
+
+app/src/main/java/com/example/vpn/PacketShaperEngine.kt
+
+app/src/main/java/com/example/vpn/DesyncVpnService.kt
+
+app/src/main/java/com/example/vpn/VpnRuntimeHub.kt
+
+Phân chia trách nhiệm:
+
+- Models: V3 profiles và configuration models.
+- PreferencesRepository: lưu, đọc và migration.
+- MainViewModel: quản lý trạng thái.
+- PacketShaperEngine: điều phối logic.
+- DesyncVpnService: quản lý vòng đời packet và VPN.
+- FloatingEditorView: các nút điều khiển.
+- ButtonEditorSheet: màn hình cấu hình.
+- DashboardScreen: hiển thị trạng thái.
+- VpnRuntimeHub: runtime events và telemetry.
+
+Chỉ sử dụng một VPN Service hiện có.
+
+Không tạo một VPN Service thứ hai.
+
+8. GIAO DIỆN BA CẤU HÌNH
+
+Dashboard phải có ba profile độc lập:
+
+FREEZE V3
+
+GHOST V3
+
+TELE V3
+
+Mỗi profile có:
+
+- Nút bật/tắt.
+- Trạng thái hoạt động.
+- Configuration Editor riêng.
+- Nút Reset Defaults.
+- Thông tin cấu hình đang áp dụng.
+- Lịch sử hoạt động.
+- Packet/Event Logs.
+- Runtime Statistics.
+- Thông báo lỗi.
+
+Không để các trường cấu hình của Freeze xuất hiện trong Ghost nếu không liên quan.
+
+Không để các trường cấu hình của Tele xuất hiện trong Freeze.
+
+Floating UI phải điều khiển chính xác profile tương ứng.
+
+9. DATASTORE VÀ MIGRATION
+
+Tạo phiên bản cấu hình mới.
+
+Yêu cầu:
+
+- Lưu độc lập ba profile.
+- Khôi phục sau khi đóng ứng dụng.
+- Không mất dữ liệu cũ.
+- Không ghi đè các custom button.
+- Migration phải idempotent.
+- Có khả năng đọc cấu hình phiên bản cũ.
+- Không tự động biến cấu hình Ghost V3 thành Lag Switch.
+
+Các ID cố định:
+
+freeze_v3
+
+ghost_v3
+
+tele_v3
+
+Các nút mặc định:
+
+btn_freeze_v3
+
+btn_ghost_v3
+
+btn_tele_v3
+
+Tên hiển thị:
+
+Freeze V3
+
+Ghost V3
+
+Tele V3
+
+10. LOGGING VÀ TELEMETRY
+
+Mỗi chế độ phải có nhật ký riêng.
+
+Các trường nhật ký:
+
+- timestamp.
+- modeId.
+- action.
+- runtimeState.
+- protocol.
+- direction.
+- packetLength.
+- result.
+- reason.
+- duration.
+- errorCode.
+
+Telemetry phải phân biệt ba chế độ.
+
+Không gộp số liệu Ghost vào Lag Switch.
+
+Không ghi nhầm sự kiện Tele thành Freeze.
+
+Không tính một packet hai lần.
+
+11. KIỂM THỬ BẮT BUỘC
+
+Viết test riêng:
+
+FreezeV3Test
+
+GhostV3Test
+
+TeleV3Test
+
+PreferencesMigrationV3Test
+
+MainViewModelV3Test
+
+Kiểm tra:
+
+1. Kích hoạt từng chế độ.
+2. Dừng từng chế độ.
+3. Chuyển giữa ba chế độ.
+4. Cấu hình được lưu.
+5. Cấu hình được khôi phục sau khi khởi động.
+6. Không xảy ra xung đột giữa các profile.
+7. Không làm hỏng Lag Switch cũ.
+8. Không làm hỏng VPN Service.
+9. Không thất thoát bộ đệm khi dừng.
+10. Không gây rò rỉ tài nguyên.
+11. Không làm sai lệch telemetry.
+12. Xử lý đúng lỗi runtime.
+
+Nếu chức năng dựa vào giao thức của hệ thống bên thứ ba mà không có môi trường thử nghiệm được cấp quyền, không được tuyên bố đã xác minh hoạt động end-to-end.
+
+12. QUY TẮC KHÔNG ĐƯỢC VI PHẠM
+
+- Không xóa tính năng cũ.
+- Không đổi tên Lag Switch thành Ghost.
+- Không gộp ba cấu hình V3 vào chung một profile.
+- Không bỏ các biến runtime cần thiết.
+- Không bỏ các hàm phụ trợ chỉ vì chúng không xuất hiện trên giao diện.
+- Không tự đặt các giá trị mặc định rồi tuyên bố đó là giá trị NinjaLag.
+- Không thay thế logic nguyên bản bằng logic ngẫu nhiên đơn giản.
+- Không tạo VPN Service mới.
+- Không tạo các phương thức giả chỉ để vượt qua compile.
+- Không tuyên bố build thành công khi chưa chạy build.
+
+Ưu tiên giữ kiến trúc hiện tại của DesyncVPN.
+
+13. OUTPUT BẮT BUỘC
+
+Sau khi hoàn thành, trả lại:
+
+1. Toàn bộ source code đã tích hợp.
+2. Danh sách file được tạo mới.
+3. Danh sách file được sửa.
+4. Bảng ánh xạ biến NinjaLag sang biến V3.
+5. Bảng ánh xạ hàm NinjaLag sang hàm V3.
+6. Sơ đồ luồng xử lý của ba chế độ.
+7. Ba tài liệu cấu hình Freeze V3, Ghost V3, Tele V3.
+8. Báo cáo những thành phần đã xác minh và những thành phần chưa xác minh.
+9. Kết quả unit tests.
+10. Kết quả Android Gradle Build.
+11. APK thử nghiệm nếu build thành công.
+
+14. ĐIỀU KIỆN NGHIỆM THU
+
+Chỉ được coi nhiệm vụ hoàn thành khi có đủ ba profile:
+
+FREEZE V3
+GHOST V3
+TELE V3
+
+Cả ba phải có model, configuration, runtime controller, UI, persistence và logging riêng.
+
+Đặc biệt GHOST V3 phải là module riêng, không phải Lag Switch đổi tên.
+
+Không trả lời bằng hướng dẫn chung hoặc ví dụ code rời rạc.
+
+Hãy thực hiện trực tiếp trên source project đã cung cấp, kiểm tra tương thích toàn bộ ứng dụng và trả lại source đã hoàn thiện.
