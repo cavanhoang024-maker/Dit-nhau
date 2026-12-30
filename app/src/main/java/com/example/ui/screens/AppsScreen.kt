@@ -118,7 +118,7 @@ fun AppsScreen(
                     Column {
                         Text("Cài đặt", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "Desync v1 • Anti-999+ • Split-Tunnel",
+                            text = "Desync v1.0 • Anti-999+ • Split-Tunnel",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

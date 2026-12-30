@@ -2,10 +2,11 @@ name: Build Desync APK
 
 on:
   push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,27 +22,54 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses & install API 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37" || sdkmanager "platforms;android-37.0" || true
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate debug keystore if missing
+      - name: Prepare debug keystore
         run: |
-          if [ ! -f debug.keystore ]; then
+          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
             keytool -genkey -v -keystore debug.keystore \
               -storepass android -alias androiddebugkey \
               -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Make gradlew executable
+      - name: Ensure gradlew is executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Build Desync v1.0 APK
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Upload Desync v1 APK
+      - name: Rename APK artifact
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Desync-v1.0.apk
+          ls -lh Desync-v1.0.apk
+
+      - name: Upload APK to Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Desync-v1-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Desync-v1.0-apk
+          path: Desync-v1.0.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: Desync v1.0
+          body: "Bản build trực tiếp Desync phiên bản 1.0 (Desync-v1.0.apk)."
+          files: Desync-v1.0.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
